@@ -6,8 +6,21 @@ const DEFAULTS = {
   // Window
   position: { x: null, y: null },
   size: { width: 280, height: 'auto' },
-  alwaysOnTop: true,
+  // 'front'  — always on top of every other window (old default)
+  // 'normal' — plain window: comes forward when clicked, goes behind
+  //            whatever you click into next, just like any other app
+  // 'back'   — pinned behind every other window, like a desktop widget
+  windowMode: 'front',
   clickThrough: false,
+  // Claude Code auto-launch — helps pre-warm/renew the OAuth session on
+  // first run after boot, since a stale refresh token otherwise needs a
+  // manual `claude` login before the widget's own token refresh works
+  // reliably. Windows-only.
+  autoLaunchClaudeCode: false,
+  claudeCodeFolder: '',
+  // Limit ids the user chose to hide (Settings → Limits). Anything not listed
+  // is shown, so a genuinely new quota never disappears silently.
+  hiddenLimits: [],
   opacity: 0.96,
   draggable: true,
 
@@ -100,7 +113,16 @@ function load() {
     return structuredClone(DEFAULTS);
   }
   try {
-    return deepMerge(DEFAULTS, JSON.parse(raw));
+    const parsed = JSON.parse(raw);
+    const merged = deepMerge(DEFAULTS, parsed);
+    // Migrate the old binary alwaysOnTop flag (pre-windowMode) so upgrading
+    // doesn't silently reset someone who had it turned off back to
+    // always-on-top.
+    if (!('windowMode' in parsed) && typeof parsed.alwaysOnTop === 'boolean') {
+      merged.windowMode = parsed.alwaysOnTop ? 'front' : 'normal';
+    }
+    delete merged.alwaysOnTop;
+    return merged;
   } catch (err) {
     // Corrupted JSON (partial write, encoding issue). Move the bad file aside
     // so the next save() doesn't overwrite the user's real settings with

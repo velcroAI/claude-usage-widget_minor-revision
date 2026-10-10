@@ -19,6 +19,10 @@ Maintained by [@velcroAI](https://github.com/velcroAI) and Claude.
 ## Changes in this fork
 
 - Hides the internal `nimbus_quill` placeholder key from the widget display
+- **Per-limit visibility** — Settings → Limits lists every limit the API returns; untick one to hide it everywhere (bars, pill, tray icon, notifications, reset hooks). Handy for experimental buckets such as `iguana_necktie` that show up as a permanent 0% row. New limits are shown by default, so a real new quota never disappears silently.
+- **Window behavior** — replaces the old on/off "always on top" with three modes: always in front, normal window, always behind (desktop-widget style). Existing settings migrate automatically.
+- **Launch Claude Code on startup** — optional; opens a terminal in a folder you choose and runs `claude` when the widget starts (Windows only)
+- Fixed a crash when closing the widget caused by a leftover function name after the window-mode refactor
 
 - Built with [Claude](https://claude.com) (Anthropic).
 
@@ -178,7 +182,7 @@ Four density modes, swap any time from the header chevron or settings:
     <img src="assets/demo-pill.gif" width="320" alt="Pill mode animating from 30% (green) up through 78% (yellow warn) to 91% (red critical), then resetting." />
   </p>
 
-Plus: always-on-top, optional click-through (let clicks pass through the widget), show/hide header, pace marker, stale badge, reset countdown toggle.
+Plus: window behavior (always in front / normal / always behind), optional click-through (let clicks pass through the widget), show/hide header, pace marker, stale badge, reset countdown toggle.
 
 ### Look
 
@@ -279,10 +283,23 @@ Run any shell command when a specific quota window rolls over. The command gets 
 
 Useful for: piping a notification to Slack, triggering a "fresh start" script, kicking off a batch job that was waiting on quota.
 
+### Limits
+
+Settings → Limits shows a checkbox for every limit the API currently returns. Untick a limit to hide it from the widget bars, the pill, the tray icon's "worst limit" calculation, notifications, and reset hooks. History keeps recording hidden limits, so ticking one back on restores its past graph. Limits you have never touched are shown by default.
+
+### Window behavior
+
+- **Always in front** — stays above other windows (the original behavior).
+- **Normal window** — behaves like any other app: comes forward when clicked, goes behind when you click something else.
+- **Always behind** — sits behind other windows like a desktop widget. Electron has no native "always on bottom" on Windows, so this is a best-effort approximation (the widget gives up focus whenever it receives it); if you see flicker or it doesn't stick on your setup, use *Normal window*.
+
+Also available from the tray icon's right-click menu.
+
 ### Startup
 
 - **Start with Windows** — registers the widget as a login item.
 - **Open hidden** — launch straight to the system tray, no widget popup on boot.
+- **Launch Claude Code on startup** — when enabled and a **Folder** is set, the widget opens a new terminal window in that folder and runs `claude`. Windows only; requires `claude` to be on your `PATH`. It does not type `/login` for you.
 
 ---
 

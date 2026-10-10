@@ -6,7 +6,7 @@ let saveTimer = null;
 const BINDINGS = [
   { id: 'language', path: ['language'], type: 'value' },
   { id: 'layout', path: ['layout'], type: 'value' },
-  { id: 'alwaysOnTop', path: ['alwaysOnTop'], type: 'checked' },
+  { id: 'windowMode', path: ['windowMode'], type: 'value' },
   { id: 'clickThrough', path: ['clickThrough'], type: 'checked' },
   { id: 'showHeader', path: ['showHeader'], type: 'checked' },
   { id: 'showResetCountdown', path: ['showResetCountdown'], type: 'checked' },
@@ -38,6 +38,8 @@ const BINDINGS = [
   { id: 'onReset_seven_day_sonnet', path: ['onReset', 'seven_day_sonnet'], type: 'value' },
   { id: 'onReset_seven_day_opus', path: ['onReset', 'seven_day_opus'], type: 'value' },
   { id: 'openAtLogin', path: ['openAtLogin'], type: 'checked' },
+  { id: 'autoLaunchClaudeCode', path: ['autoLaunchClaudeCode'], type: 'checked' },
+  { id: 'claudeCodeFolder', path: ['claudeCodeFolder'], type: 'value' },
   { id: 'openMinimized', path: ['openMinimized'], type: 'checked' },
   { id: 'checkForUpdates', path: ['checkForUpdates'], type: 'checked' },
 ];
@@ -143,6 +145,47 @@ function applyPlatformCopy() {
   if (btn) btn.textContent = t('settings.openCreds.keychain');
 }
 
+
+// Per-limit visibility. The list is built from whatever limits the API
+// actually returned (sent by main as `allLimits`), so a brand-new or
+// codename-only bucket shows up here automatically — untick it once instead of
+// waiting for a code change. Ids that are already hidden but absent from the
+// current response are still listed, so they can always be un-hidden.
+let allLimits = [];
+function limitLabel(l) {
+  const key = `limit.${l.id}`;
+  const tr = t(key);
+  return tr && tr !== key ? tr : (l.label || l.id);
+}
+function renderLimitList() {
+  const box = $('limitVisibilityList');
+  if (!box) return;
+  const hidden = new Set(Array.isArray(cfg?.hiddenLimits) ? cfg.hiddenLimits : []);
+  const items = [...allLimits];
+  for (const id of hidden) if (!items.some((l) => l.id === id)) items.push({ id, label: id });
+  box.textContent = '';
+  const empty = $('limitVisibilityEmpty');
+  if (empty) empty.hidden = items.length > 0;
+  for (const l of items) {
+    const row = document.createElement('div');
+    row.className = 'row toggle';
+    const label = document.createElement('label');
+    label.textContent = limitLabel(l);
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = !hidden.has(l.id);
+    input.id = `limitVis_${l.id}`;
+    label.htmlFor = input.id;
+    input.addEventListener('change', async () => {
+      const next = new Set(Array.isArray(cfg?.hiddenLimits) ? cfg.hiddenLimits : []);
+      if (input.checked) next.delete(l.id); else next.add(l.id);
+      cfg = await window.api.updateConfig({ hiddenLimits: [...next] });
+    });
+    row.append(label, input);
+    box.appendChild(row);
+  }
+}
+
 async function init() {
   await window.i18n.init();
   populateLanguageSelect();
@@ -155,11 +198,18 @@ async function init() {
     if (cfg) { $('language').value = cfg.language || 'en'; }
     window.api.getUpdate?.().then(renderUpdateStatus);
     applyPlatformCopy();
+    renderLimitList();
   });
 
   cfg = await window.api.getConfig();
   load();
   applyPillRowVisibility();
+  const last = await window.api.getLastUsage();
+  allLimits = (last && last.allLimits) || [];
+  renderLimitList();
+  window.api.onUsage((payload) => {
+    if (payload && Array.isArray(payload.allLimits)) { allLimits = payload.allLimits; renderLimitList(); }
+  });
   for (const b of BINDINGS) {
     const el = $(b.id);
     if (!el) continue;
@@ -169,7 +219,7 @@ async function init() {
   $('pillDisplayMode')?.addEventListener('change', applyPillRowVisibility);
   $('openCreds').addEventListener('click', () => window.api.openCreds());
   $('quit').addEventListener('click', () => window.api.quit());
-  window.api.onConfig((newCfg) => { cfg = newCfg; load(); applyPillRowVisibility(); });
+  window.api.onConfig((newCfg) => { cfg = newCfg; load(); applyPillRowVisibility(); renderLimitList(); });
 
   const checkBtn = $('checkUpdateNow');
   const status = $('updateStatus');

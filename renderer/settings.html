@@ -31,7 +31,14 @@
           <option value="minimal" data-i18n="settings.density.minimal">Minimal (pill — worst limit only)</option>
         </select>
       </div>
-      <div class="row toggle"><label for="alwaysOnTop" data-i18n="settings.alwaysOnTop">Always on top</label><input type="checkbox" id="alwaysOnTop"></div>
+      <div class="row">
+        <label for="windowMode" data-i18n="settings.windowMode">Window behavior</label>
+        <select id="windowMode">
+          <option value="front" data-i18n="settings.windowMode.front">Always in front</option>
+          <option value="normal" data-i18n="settings.windowMode.normal">Normal window</option>
+          <option value="back" data-i18n="settings.windowMode.back">Always behind (desktop widget)</option>
+        </select>
+      </div>
       <div class="row toggle"><label for="clickThrough" data-i18n="settings.clickThrough">Click-through</label><input type="checkbox" id="clickThrough"></div>
       <div class="row toggle"><label for="showHeader" data-i18n="settings.showHeader">Show header</label><input type="checkbox" id="showHeader"></div>
       <div class="row toggle"><label for="showResetCountdown" data-i18n="settings.showResetCountdown">Show reset countdown</label><input type="checkbox" id="showResetCountdown"></div>
@@ -146,6 +153,13 @@
     </section>
 
     <section>
+      <h2 data-i18n="settings.section.limits">Limits</h2>
+      <p class="muted" data-i18n="settings.limits.desc">Choose which limits appear in the widget. Hidden limits are also left out of the tray icon, notifications, and reset hooks.</p>
+      <div id="limitVisibilityList"></div>
+      <p class="muted" id="limitVisibilityEmpty" data-i18n="settings.limits.empty" hidden>No data yet — limits will be listed after the first update.</p>
+    </section>
+
+    <section>
       <h2 data-i18n="settings.section.notifications">Notifications</h2>
       <div class="row toggle"><label for="notifyAtWarn" data-i18n="settings.notifyAtWarn">Notify at warn threshold</label><input type="checkbox" id="notifyAtWarn"></div>
       <div class="row toggle"><label for="notifyAtCritical" data-i18n="settings.notifyAtCritical">Notify at critical threshold</label><input type="checkbox" id="notifyAtCritical"></div>
@@ -164,6 +178,8 @@
       <h2 data-i18n="settings.section.startup">Startup</h2>
       <div class="row toggle"><label for="openAtLogin" data-i18n="settings.openAtLogin">Start with Windows</label><input type="checkbox" id="openAtLogin"></div>
       <div class="row toggle"><label for="openMinimized" data-i18n="settings.openMinimized">Open hidden (tray only)</label><input type="checkbox" id="openMinimized"></div>
+      <div class="row toggle"><label for="autoLaunchClaudeCode" data-i18n="settings.autoLaunchClaudeCode">Launch Claude Code on startup</label><input type="checkbox" id="autoLaunchClaudeCode"></div>
+      <div class="row stretch"><label for="claudeCodeFolder" data-i18n="settings.claudeCodeFolder">Folder</label><input type="text" id="claudeCodeFolder" data-i18n-attr="placeholder:settings.claudeCodeFolder.placeholder"></div>
     </section>
 
     <section>

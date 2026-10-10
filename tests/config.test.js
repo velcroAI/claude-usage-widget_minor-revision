@@ -84,3 +84,12 @@ test('DEFAULTS does not include the removed pollOverrides block', () => {
   // catches it immediately.
   assert.equal('pollOverrides' in DEFAULTS, false);
 });
+
+test('hiddenLimits defaults to an empty list and is replaced (not merged) by an override', () => {
+  const { DEFAULTS, deepMerge } = require('../src/config');
+  assert.deepEqual(DEFAULTS.hiddenLimits, []);
+  const merged = deepMerge({ ...DEFAULTS, hiddenLimits: ['a', 'b'] }, { hiddenLimits: ['b'] });
+  assert.deepEqual(merged.hiddenLimits, ['b']);
+  const cleared = deepMerge({ ...DEFAULTS, hiddenLimits: ['a'] }, { hiddenLimits: [] });
+  assert.deepEqual(cleared.hiddenLimits, []);
+});

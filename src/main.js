@@ -26,7 +26,7 @@ let activityState = 'active';
 let notifiedFor = new Set();
 let lastUpdateInfo = null;
 let updateTimer = null;
-let alwaysOnTopTicker = null;
+let windowModeTicker = null;
 
 // "Is this rect on any currently-connected display?" — used to detect a
 // stranded widget after the user unplugs a monitor it was pinned to.
@@ -39,48 +39,107 @@ function isOnVisibleDisplay(rect) {
 // edge. Must match the .widget margin in widget.css.
 const SHADOW_GUTTER = 24;
 
-// Sets the widget's always-on-top level. Regular layouts use plain
-// 'screen-saver'; the pill (minimal) mode nudges one level higher because
-// the pill is a glanceable indicator that's expected to sit above the
-// Windows taskbar as well as other windows. The relative-level parameter
-// is a no-op on some platforms/window managers, so this is best-effort.
-function applyAlwaysOnTop() {
+// Sets the widget's z-order behavior. Three modes:
+//   'front'  — always on top of every other window (the original default)
+//   'normal' — plain window: comes forward when clicked/focused, goes behind
+//              whatever you click into next, exactly like any other app —
+//              this needs no special handling, it's just what a window does
+//              when alwaysOnTop is off
+//   'back'   — pinned behind every other window, like a desktop widget.
+//              Electron has no first-class "always on bottom" API on
+//              Windows, so this is a best-effort approximation: a click on
+//              the widget would normally raise it like any other window, so
+//              this function — which already reruns on the window's own
+//              focus/blur/show events — immediately gives up focus again
+//              whenever it finds itself focused while in 'back' mode.
+// Regular layouts use plain 'screen-saver'; the pill (minimal) mode nudges
+// one level higher because the pill is a glanceable indicator that's
+// expected to sit above the Windows taskbar as well as other windows. The
+// relative-level parameter is a no-op on some platforms/window managers, so
+// this (like the 'back' approximation) is best-effort.
+function applyWindowMode() {
   if (!widgetWindow || widgetWindow.isDestroyed() || !cfg) return;
-  if (!cfg.alwaysOnTop) {
+  if (cfg.windowMode === 'front') {
+    const relative = cfg.layout === 'minimal' ? 1 : 0;
+    widgetWindow.setAlwaysOnTop(true, 'screen-saver', relative);
+  } else if (cfg.windowMode === 'back') {
     widgetWindow.setAlwaysOnTop(false);
-    scheduleAlwaysOnTopTicker();
-    return;
+    if (widgetWindow.isFocused()) widgetWindow.blur();
+  } else {
+    widgetWindow.setAlwaysOnTop(false);
   }
-  const relative = cfg.layout === 'minimal' ? 1 : 0;
-  widgetWindow.setAlwaysOnTop(true, 'screen-saver', relative);
-  scheduleAlwaysOnTopTicker();
+  scheduleWindowModeTicker();
 }
 
 // Windows relaxes our z-order the moment another window steals focus, so a
 // pill widget in the corner ends up hidden behind the taskbar as soon as
-// the user clicks into VS Code / a browser / etc. This ticker rebinds the
-// setAlwaysOnTop call every 1.5 s so the widget claws its way back on top
-// after each focus change. Only runs when we actually want to be on top;
-// stopped when alwaysOnTop is off, when the widget is hidden, or on quit.
-function scheduleAlwaysOnTopTicker() {
-  const wanted = cfg && cfg.alwaysOnTop && widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible();
+// the user clicks into VS Code / a browser / etc. — and in 'back' mode, the
+// opposite problem: nothing re-blurs it if focus briefly steals it outside
+// the events applyWindowMode() already hooks. This ticker rebinds the
+// desired state every 1.5 s so the widget claws its way to where you asked
+// for it after each focus change. Only runs for 'front' and 'back' modes;
+// stopped when the mode is 'normal', when the widget is hidden, or on quit.
+function scheduleWindowModeTicker() {
+  const mode = cfg && cfg.windowMode;
+  const wanted = (mode === 'front' || mode === 'back') && widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible();
   if (!wanted) {
-    if (alwaysOnTopTicker) { clearInterval(alwaysOnTopTicker); alwaysOnTopTicker = null; }
+    if (windowModeTicker) { clearInterval(windowModeTicker); windowModeTicker = null; }
     return;
   }
-  if (alwaysOnTopTicker) return; // already running
-  alwaysOnTopTicker = setInterval(() => {
-    if (!widgetWindow || widgetWindow.isDestroyed() || !widgetWindow.isVisible() || !cfg.alwaysOnTop) {
-      clearInterval(alwaysOnTopTicker);
-      alwaysOnTopTicker = null;
+  if (windowModeTicker) return; // already running
+  windowModeTicker = setInterval(() => {
+    if (!widgetWindow || widgetWindow.isDestroyed() || !widgetWindow.isVisible() || (cfg.windowMode !== 'front' && cfg.windowMode !== 'back')) {
+      clearInterval(windowModeTicker);
+      windowModeTicker = null;
       return;
     }
-    const relative = cfg.layout === 'minimal' ? 1 : 0;
     // Best-effort — errors here are usually a race with a window state
     // transition; swallow so the ticker keeps trying on the next tick.
-    try { widgetWindow.setAlwaysOnTop(true, 'screen-saver', relative); } catch (_) {}
+    try {
+      if (cfg.windowMode === 'front') {
+        const relative = cfg.layout === 'minimal' ? 1 : 0;
+        widgetWindow.setAlwaysOnTop(true, 'screen-saver', relative);
+      } else if (widgetWindow.isFocused()) {
+        widgetWindow.blur();
+      }
+    } catch (_) {}
   }, 1500);
 }
+
+
+// Claude Code auto-launch — helps pre-warm/renew the OAuth session on first
+// run after boot, since a stale refresh token otherwise needs a manual
+// `claude` login before the widget's own token refresh works reliably.
+// Windows-only: opens a new visible console window (Claude Code needs a
+// real interactive terminal, so this can't run headless) in the configured
+// folder and starts `claude` there.
+function launchClaudeCodeIfConfigured() {
+  if (!cfg.autoLaunchClaudeCode || !cfg.claudeCodeFolder) return;
+  if (process.platform !== 'win32') {
+    console.error('Claude Code auto-launch is only implemented for Windows.');
+    return;
+  }
+  const folder = cfg.claudeCodeFolder;
+  const windowTitle = 'Claude Usage Widget - Claude Code';
+  try {
+    // The folder is passed via `cwd`, not as text inside the command
+    // string — `cmd /c start ... cmd /k "cd /d \"<path>\" && claude"` hits
+    // Windows' notoriously broken nested-quote parsing under `start`
+    // (fails outright on some paths, e.g. drive-letter-only folders like
+    // D:\Downloads). Setting cwd on the spawned process sidesteps that
+    // entirely; `start` inherits its own cwd for the window it opens
+    // whenever no explicit /d is given, so this keeps the same behavior.
+    spawn('cmd.exe', ['/c', 'start', windowTitle, 'cmd.exe', '/k', 'claude'], {
+      cwd: folder,
+      detached: true,
+      windowsHide: false,
+      stdio: 'ignore',
+    }).unref();
+  } catch (err) {
+    console.error('Failed to auto-launch Claude Code:', err);
+  }
+}
+
 
 function defaultCorner(width) {
   const { workArea } = screen.getPrimaryDisplay();
@@ -122,7 +181,7 @@ function createWidget() {
     frame: false,
     transparent: true,
     backgroundColor: '#00000000',
-    alwaysOnTop: cfg.alwaysOnTop,
+    alwaysOnTop: cfg.windowMode === 'front',
     resizable: false,
     skipTaskbar: true,
     hasShadow: false,
@@ -139,18 +198,18 @@ function createWidget() {
   widgetWindow.setOpacity(cfg.opacity);
   widgetWindow.setIgnoreMouseEvents(cfg.clickThrough, { forward: true });
 
-  applyAlwaysOnTop();
+  applyWindowMode();
 
   widgetWindow.loadFile(path.join(__dirname, '..', 'renderer', 'widget.html'));
   widgetWindow.once('ready-to-show', () => widgetWindow.show());
   // The window's own visibility transitions (hide, minimize, restore) and
-  // focus changes both invalidate the always-on-top level Windows was
-  // honoring, so re-apply after each. scheduleAlwaysOnTopTicker() also
-  // gets called from applyAlwaysOnTop() on config changes.
-  widgetWindow.on('show', () => { applyAlwaysOnTop(); });
-  widgetWindow.on('hide', () => { scheduleAlwaysOnTopTicker(); });
-  widgetWindow.on('blur', () => { applyAlwaysOnTop(); });
-  widgetWindow.on('focus', () => { applyAlwaysOnTop(); });
+  // focus changes both invalidate the window-mode state Windows was
+  // honoring, so re-apply after each. scheduleWindowModeTicker() also
+  // gets called from applyWindowMode() on config changes.
+  widgetWindow.on('show', () => { applyWindowMode(); });
+  widgetWindow.on('hide', () => { scheduleWindowModeTicker(); });
+  widgetWindow.on('blur', () => { applyWindowMode(); });
+  widgetWindow.on('focus', () => { applyWindowMode(); });
 
   // 'moved' fires for every pixel of a drag. Persisting synchronously to disk
   // on each event blocks the main thread mid-drag and makes the widget feel
@@ -199,6 +258,25 @@ function createSettings() {
   settingsWindow.setMenuBarVisibility(false);
   settingsWindow.loadFile(path.join(__dirname, '..', 'renderer', 'settings.html'));
   settingsWindow.on('closed', () => { settingsWindow = null; });
+}
+
+// Per-limit visibility. The API response is kept intact in rawUsage; every
+// consumer (widget bars, pill, tray icon, notifications, reset hooks) works
+// off the filtered copy, so hiding a limit removes it everywhere at once
+// instead of leaving e.g. a hidden bar that still fires alerts. History keeps
+// the full data so un-hiding a limit brings its past graph back.
+let rawUsage = null;
+function hiddenLimitSet() { return new Set(Array.isArray(cfg && cfg.hiddenLimits) ? cfg.hiddenLimits : []); }
+function visibleUsage(raw) {
+  if (!raw || !Array.isArray(raw.limits)) return raw;
+  const hidden = hiddenLimitSet();
+  if (hidden.size === 0) return raw;
+  return { ...raw, limits: raw.limits.filter((l) => !hidden.has(l.id)) };
+}
+function allLimitsMeta() {
+  return rawUsage && Array.isArray(rawUsage.limits)
+    ? rawUsage.limits.map((l) => ({ id: l.id, label: l.label || l.id }))
+    : [];
 }
 
 function worstLimitContext() {
@@ -282,10 +360,13 @@ function rebuildTrayMenu() {
     { type: 'separator' },
     { label: t('tray.iconStyle'), submenu: styleSubmenu },
     {
-      label: t('tray.alwaysOnTop'),
-      type: 'checkbox',
-      checked: cfg.alwaysOnTop,
-      click: (item) => { cfg.alwaysOnTop = item.checked; applyAlwaysOnTop(); config.save(cfg); },
+      label: t('tray.windowMode'),
+      submenu: ['front', 'normal', 'back'].map((m) => ({
+        label: t(`tray.windowMode.${m}`),
+        type: 'radio',
+        checked: cfg.windowMode === m,
+        click: () => { cfg.windowMode = m; applyWindowMode(); config.save(cfg); },
+      })),
     },
     {
       label: t('tray.clickThrough'),
@@ -477,6 +558,7 @@ app.whenReady().then(() => {
   history = new History(config.historyPath());
 
   syncLoginItem();
+  launchClaudeCodeIfConfigured();
 
   if (cfg.openMinimized) {
     createTray();
@@ -487,18 +569,20 @@ app.whenReady().then(() => {
 
   poller = new Poller({
     onUpdate: (data) => {
-      lastUsage = data;
+      rawUsage = data;
+      lastUsage = visibleUsage(data);
       lastError = null;
       history.add(data);
       if (cfg.trayIconStyle !== 'bars') refreshTrayIcon();
-      broadcast('usage:update', { data, stale: false, cfg, history: history.samples });
-      checkNotifications(data);
+      broadcast('usage:update', { data: lastUsage, stale: false, cfg, history: history.samples, allLimits: allLimitsMeta() });
+      checkNotifications(lastUsage);
     },
     onError: (err, { lastData }) => {
       lastError = { code: err.code || 'ERROR', message: err.message };
-      broadcast('usage:error', { error: lastError, lastData, cfg });
+      broadcast('usage:error', { error: lastError, lastData: visibleUsage(lastData), cfg });
     },
     onReset: (reset) => {
+      if (hiddenLimitSet().has(reset.id)) return;
       runResetHook(reset);
       broadcast('usage:reset', reset);
     },
@@ -527,14 +611,22 @@ app.whenReady().then(() => {
     }
     const oldStyle = cfg.trayIconStyle;
     const oldAccent = cfg.accentColor;
+    const oldHidden = JSON.stringify(cfg.hiddenLimits || []);
     cfg = deepMerge(cfg, patch);
     config.save(cfg);
     applyConfig();
-    if (cfg.trayIconStyle !== oldStyle || cfg.accentColor !== oldAccent) refreshTrayIcon();
+    const hiddenChanged = JSON.stringify(cfg.hiddenLimits || []) !== oldHidden;
+    if (hiddenChanged && rawUsage) lastUsage = visibleUsage(rawUsage);
+    if (cfg.trayIconStyle !== oldStyle || cfg.accentColor !== oldAccent || hiddenChanged) refreshTrayIcon();
     broadcast('config:changed', cfg);
+    // Re-push the (re)filtered data so bars appear/disappear immediately
+    // instead of waiting for the next poll.
+    if (hiddenChanged && lastUsage) {
+      broadcast('usage:update', { data: lastUsage, stale: false, cfg, history: history.samples, allLimits: allLimitsMeta() });
+    }
     return cfg;
   });
-  ipcMain.handle('usage:last', () => ({ data: lastUsage, error: lastError, cfg, history: history.samples }));
+  ipcMain.handle('usage:last', () => ({ data: lastUsage, error: lastError, cfg, history: history.samples, allLimits: allLimitsMeta() }));
   ipcMain.handle('usage:refresh', async () => poller.manualRefresh());
   ipcMain.handle('window:drag', (_evt, { dx, dy }) => {
     if (!widgetWindow) return;
@@ -600,7 +692,7 @@ function applyConfig() {
   broadcast('i18n:changed', bundleFor(cfg.language || 'en'));
   if (!widgetWindow) return;
   widgetWindow.setOpacity(cfg.opacity);
-  applyAlwaysOnTop();
+  applyWindowMode();
   widgetWindow.setIgnoreMouseEvents(cfg.clickThrough, { forward: true });
 
   const [x, y] = widgetWindow.getPosition();
@@ -631,6 +723,6 @@ app.on('before-quit', () => {
   // Hygiene: stop background work so quit can complete without dangling
   // timers calling into a half-torn-down app.
   if (updateTimer) { clearInterval(updateTimer); updateTimer = null; }
-  if (alwaysOnTopTicker) { clearInterval(alwaysOnTopTicker); alwaysOnTopTicker = null; }
+  if (windowModeTicker) { clearInterval(windowModeTicker); windowModeTicker = null; }
   poller?.stop();
 });
