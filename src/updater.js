@@ -5,7 +5,7 @@
 // portable EXE actually portable (no self-rewrite) and avoids SmartScreen
 // re-prompts that would come with electron-updater on an unsigned build.
 
-const RELEASES_URL = 'https://api.github.com/repos/projectvelox/claude-usage-widget/releases/latest';
+const RELEASES_URL = 'https://api.github.com/repos/velcroAI/claude-usage-widget_minor-revision/releases/latest';
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // once a day
 const REQUEST_TIMEOUT_MS = 8_000;
 
@@ -68,7 +68,7 @@ async function checkForUpdate(currentVersion) {
     available,
     currentVersion,
     latestVersion: tag,
-    releaseUrl: `https://github.com/projectvelox/claude-usage-widget/releases/tag/v${tag}`,
+    releaseUrl: `https://github.com/velcroAI/claude-usage-widget_minor-revision/releases/tag/v${tag}`,
     publishedAt: release.published_at || null,
     checkedAt: Date.now(),
   };

@@ -23,6 +23,7 @@ Maintained by [@velcroAI](https://github.com/velcroAI) and Claude.
 - **Window behavior** — replaces the old on/off "always on top" with three modes: always in front, normal window, always behind (desktop-widget style). Existing settings migrate automatically.
 - **Launch Claude Code on startup** — optional; opens a terminal in a folder you choose and runs `claude` when the widget starts (Windows only)
 - Fixed a crash when closing the widget caused by a leftover function name after the window-mode refactor
+- **v0.3.0** — app version bumped to 0.3.0, and the in-app update check now looks at this fork's [Releases](../../releases) instead of the upstream project's. Release tags need plain `vX.Y.Z` form (e.g. `v0.3.0`) for the check to recognise them.
 
 - Built with [Claude](https://claude.com) (Anthropic).
 
@@ -39,7 +40,7 @@ The same bars as **Settings → Usage** on claude.ai, plus things they don't:
 - Threshold notifications and shell hooks that fire when a limit resets
 - A **pill / minimal mode** that collapses the widget to a tiny ~156×44 capsule showing just the worst-utilized limit %, ideal for non-developers who want ambient awareness without giving up screen real estate
 - **Claw'd**, an animated Clawd crab mascot that reacts to your usage state — happy at low use, thinking at warn, mind-blown at critical, sleeping when rate-limited, celebrating when a quota resets, waving when you click. Pet artwork by [@abderrahimghazali](https://github.com/abderrahimghazali/clawd-pet) (MIT).
-- **In-app update check** — once a day the widget pings GitHub Releases and surfaces a small `↑ v0.2.X` link in the footer when a newer build is out, so you never run a stale version without knowing
+- **In-app update check** — once a day the widget pings GitHub Releases and surfaces a small `↑ vX.Y.Z` link in the footer when a newer build is out, so you never run a stale version without knowing
 - **13-language UI** — English (default), Portuguese (Brazil), Spanish, French, German, Italian, Japanese, Simplified Chinese, Korean, Russian, Polish, Turkish, Vietnamese, Indonesian. Switch in Settings → Language. See [Translations](#translations) below for credits and how to refine machine-assisted languages.
 
 ## How it's different
