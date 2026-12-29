@@ -298,7 +298,7 @@ Also available from the tray icon's right-click menu.
 
 ### Startup
 
-- **Start with Windows** — registers the widget as a login item.
+- **Start with Windows** — registers the widget as a login item. With the portable EXE this registers the `.exe` you started, so keep it in a permanent folder; if you move it, start it once from the new location to update the entry.
 - **Open hidden** — launch straight to the system tray, no widget popup on boot.
 - **Launch Claude Code on startup** — when enabled and a **Folder** is set, the widget opens a new terminal window in that folder and runs `claude`. Windows only; requires `claude` to be on your `PATH`. It does not type `/login` for you.
 

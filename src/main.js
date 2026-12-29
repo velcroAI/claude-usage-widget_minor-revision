@@ -8,6 +8,7 @@ const { History } = require('./history');
 const icon = require('./icon');
 const { checkForUpdate, CHECK_INTERVAL_MS } = require('./updater');
 const { isOnAnyDisplay } = require('./geom');
+const { loginItemSettings } = require('./loginItem');
 const { makeT, bundleFor } = require('./i18n');
 
 // Single t() bound to the current language. Rebuilt whenever the user switches
@@ -420,12 +421,13 @@ function rebuildTrayMenu() {
 }
 
 function syncLoginItem() {
-  const settings = { openAtLogin: !!cfg.openAtLogin };
-  if (!app.isPackaged) {
-    settings.path = process.execPath;
-    settings.args = [path.resolve(__dirname, '..')];
-  }
-  app.setLoginItemSettings(settings);
+  app.setLoginItemSettings(loginItemSettings({
+    openAtLogin: cfg.openAtLogin,
+    isPackaged: app.isPackaged,
+    execPath: process.execPath,
+    appDir: path.resolve(__dirname, '..'),
+    env: process.env,
+  }));
 }
 
 function broadcast(channel, payload) {
