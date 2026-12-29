@@ -23,6 +23,7 @@ Maintained by [@velcroAI](https://github.com/velcroAI) and Claude.
 - **Window behavior** — replaces the old on/off "always on top" with three modes: always in front, normal window, always behind (desktop-widget style). Existing settings migrate automatically.
 - **Launch Claude Code on startup** — optional; opens a terminal in a folder you choose and runs `claude` when the widget starts (Windows only)
 - Fixed a crash when closing the widget caused by a leftover function name after the window-mode refactor
+- **v0.3.1** — "Start with Windows" now registers the portable `.exe` you started instead of its temporary unpacked copy, so autostart keeps working. If you already had it turned on, start the new version once to correct the entry.
 - **v0.3.0** — app version bumped to 0.3.0, and the in-app update check now looks at this fork's [Releases](../../releases) instead of the upstream project's. Release tags need plain `vX.Y.Z` form (e.g. `v0.3.0`) for the check to recognise them.
 
 - Built with [Claude](https://claude.com) (Anthropic).
