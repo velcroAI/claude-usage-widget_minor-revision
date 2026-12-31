@@ -67,6 +67,16 @@
   "badge.offline.tooltip": "Erro de rede — o widget tentará novamente.",
   "badge.syncing": "sincronizando",
 
+  "signIn.body": "Clique no botão e aprove no navegador. O widget continua sozinho.",
+  "signIn.button": "Entrar",
+  "signIn.again": "Entrar novamente",
+  "signIn.waiting": "Aguardando aprovação…",
+  "badge.loginEnds": "login expira em {d} d",
+  "badge.loginEnds.tooltip": "Seu login do Claude Code expira em {date}. Clique para entrar novamente agora.",
+  "notify.loginEnds.title": "O login do Claude expira em {d} dia(s)",
+  "notify.loginEnds.body": "Clique no aviso do widget para entrar novamente.",
+  "notify.loginEnded.body": "Abra o widget e clique em “Entrar novamente”.",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "Nova versão disponível — clique para abrir a página da release v{version} no GitHub.",
 

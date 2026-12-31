@@ -116,3 +116,31 @@ test('manualRefresh is debounced within the 10s window', async () => {
   assert.equal(second.debounced, true);
   assert.ok(second.waitMs > 0 && second.waitMs <= 10_000, `waitMs out of range: ${second.waitMs}`);
 });
+
+// Runs ticks against a scripted error and records the delay chosen after each.
+async function delaysFor(errors) {
+  const { poller } = makePoller();
+  const queue = [...errors];
+  const delays = [];
+  poller.recovery = { reset() {}, fetch: async () => { const e = queue.shift(); if (e) throw e; return { limits: [] }; } };
+  poller.schedule = (d) => delays.push(d);
+  for (let i = 0; i < errors.length; i++) await poller.tick();
+  return delays;
+}
+const limited = (retryAfter) => Object.assign(new Error('Rate limited'), { code: 'RATE_LIMITED', retryAfter });
+
+test('a 429 with Retry-After: 0 backs off instead of retrying every second', async () => {
+  const delays = await delaysFor([...Array(10).fill(limited(0)), limited(NaN)]);
+  assert.deepEqual(delays, [30_000, 30_000, 30_000, 30_000, 30_000, 60_000, 120_000, 240_000, 480_000, 600_000, 600_000]);
+});
+
+test('a longer Retry-After is honored, and success resets the backoff', async () => {
+  const delays = await delaysFor([limited(900), null, limited(0)]);
+  assert.deepEqual(delays, [900_000, INTERVALS.active, 30_000]);
+});
+
+test('AUTH_EXPIRED follows the recovery backoff; an ended login only re-reads the file', async () => {
+  const auth = (retryInMs) => Object.assign(new Error('x'), { code: 'AUTH_EXPIRED', retryInMs });
+  const ended = Object.assign(new Error('x'), { code: 'LOGIN_ENDED' });
+  assert.deepEqual(await delaysFor([auth(30_000), auth(undefined), auth(1_800_000), ended]), [30_000, 300_000, 300_000, 15_000]);
+});

@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "Netzwerkfehler — das Widget versucht es erneut.",
   "badge.syncing": "synchron.",
 
+  "signIn.body": "Schaltfläche drücken und im Browser bestätigen. Danach macht das Widget von selbst weiter.",
+  "signIn.button": "Anmelden",
+  "signIn.again": "Erneut anmelden",
+  "signIn.waiting": "Warte auf Bestätigung…",
+  "badge.loginEnds": "Login endet in {d} T.",
+  "badge.loginEnds.tooltip": "Deine Claude-Code-Anmeldung endet am {date}. Klicken, um dich jetzt erneut anzumelden.",
+  "notify.loginEnds.title": "Claude-Anmeldung endet in {d} Tag(en)",
+  "notify.loginEnds.body": "Klicke auf den Hinweis im Widget, um dich erneut anzumelden.",
+  "notify.loginEnded.body": "Öffne das Widget und drücke „Erneut anmelden“.",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "Neue Version verfügbar — klicken, um die GitHub-Release-Seite für v{version} zu öffnen.",
 

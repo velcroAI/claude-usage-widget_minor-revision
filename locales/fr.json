@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "Erreur réseau — le widget réessaiera.",
   "badge.syncing": "synchro",
 
+  "signIn.body": "Appuyez sur le bouton et approuvez dans votre navigateur. Le widget reprend tout seul.",
+  "signIn.button": "Se connecter",
+  "signIn.again": "Se reconnecter",
+  "signIn.waiting": "En attente d’approbation…",
+  "badge.loginEnds": "session : {d} j restants",
+  "badge.loginEnds.tooltip": "Votre session Claude Code se termine le {date}. Cliquez pour vous reconnecter maintenant.",
+  "notify.loginEnds.title": "La session Claude se termine dans {d} jour(s)",
+  "notify.loginEnds.body": "Cliquez sur l’indication dans le widget pour vous reconnecter.",
+  "notify.loginEnded.body": "Ouvrez le widget et appuyez sur « Se reconnecter ».",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "Nouvelle version disponible — cliquez pour ouvrir la page GitHub de v{version}.",
 

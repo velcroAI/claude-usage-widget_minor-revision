@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "Ошибка сети — виджет повторит попытку.",
   "badge.syncing": "синхр.",
 
+  "signIn.body": "Нажмите кнопку и подтвердите вход в браузере. Дальше виджет продолжит сам.",
+  "signIn.button": "Войти",
+  "signIn.again": "Войти снова",
+  "signIn.waiting": "Ожидание подтверждения…",
+  "badge.loginEnds": "вход: осталось {d} дн.",
+  "badge.loginEnds.tooltip": "Вход в Claude Code истекает {date}. Нажмите, чтобы войти снова сейчас.",
+  "notify.loginEnds.title": "Вход в Claude истекает через {d} дн.",
+  "notify.loginEnds.body": "Нажмите на метку в виджете, чтобы войти снова.",
+  "notify.loginEnded.body": "Откройте виджет и нажмите «Войти снова».",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "Доступна новая версия — нажмите, чтобы открыть страницу релиза v{version} на GitHub.",
 

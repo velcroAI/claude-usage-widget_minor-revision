@@ -16,9 +16,14 @@ const INTERVALS = {
 
 const MANUAL_DEBOUNCE_MS = 10_000;
 const RESET_ALIGN_WINDOW_MS = 30_000;
+const THROTTLE_MIN_MS = 30_000;
+const THROTTLE_FLAT_TRIES = 5;
+const THROTTLE_MAX_MS = 10 * 60_000;
 
 class Poller {
-  constructor({ onUpdate, onError, onReset, getActivityState }) {
+  constructor({ onUpdate, onError, onReset, getActivityState, recovery }) {
+    // Optional AuthRecovery: renews an expired token before giving up.
+    this.recovery = recovery || null;
     this.onUpdate = onUpdate;
     this.onError = onError;
     this.onReset = onReset || (() => {});
@@ -27,6 +32,7 @@ class Poller {
     this.lastFetchAt = 0;
     this.lastManualAt = 0;
     this.consecutiveErrors = 0;
+    this.throttled = 0;
     this.lastData = null;
     this.stale = false;
   }
@@ -43,17 +49,19 @@ class Poller {
     const since = Date.now() - this.lastManualAt;
     if (since < MANUAL_DEBOUNCE_MS) return { debounced: true, waitMs: MANUAL_DEBOUNCE_MS - since };
     this.lastManualAt = Date.now();
+    this.recovery?.reset();
     await this.tick();
     return { debounced: false };
   }
 
   async tick() {
     try {
-      const data = await fetchUsage();
+      const data = await (this.recovery ? this.recovery.fetch() : fetchUsage());
       this.detectResets(this.lastData, data);
       this.lastData = data;
       this.lastFetchAt = Date.now();
       this.consecutiveErrors = 0;
+      this.throttled = 0;
       this.stale = false;
       this.onUpdate(data, { stale: false });
       this.schedule(this.nextDelay(data));
@@ -62,9 +70,19 @@ class Poller {
       this.stale = true;
       this.onError(err, { lastData: this.lastData });
       let delay;
-      if (err.code === 'RATE_LIMITED') delay = err.retryAfter * 1000;
-      else if (err.code === 'AUTH_EXPIRED') delay = 5 * 60_000;
-      else if (err.code === 'NO_CREDS') delay = 15_000;
+      // The server has been seen sending `Retry-After: 0` with every 429.
+      // Taken literally that means one request per second, which can keep the
+      // limit from ever clearing — so back off on our own and only ever wait
+      // longer than that if the server asks for it. The limit usually clears
+      // within ~2.5 min, hence a few evenly spaced tries before backing off.
+      if (err.code === 'RATE_LIMITED') {
+        this.throttled += 1;
+        const own = Math.min(THROTTLE_MIN_MS * 2 ** Math.max(0, this.throttled - THROTTLE_FLAT_TRIES), THROTTLE_MAX_MS);
+        delay = Math.max((err.retryAfter || 0) * 1000, own);
+      }
+      else if (err.code === 'AUTH_EXPIRED') delay = Math.min(err.retryInMs ?? Infinity, 5 * 60_000);
+      // Both only re-read the local file until a login shows up.
+      else if (err.code === 'NO_CREDS' || err.code === 'LOGIN_ENDED') delay = 15_000;
       // First failure retries quickly (8s) so a user who just signed in sees
       // the widget pick up almost immediately. Subsequent failures back off
       // exponentially up to 30 min, same ceiling as before.
@@ -101,6 +119,7 @@ class Poller {
 
   notifyWake() {
     this.lastManualAt = 0;
+    this.recovery?.reset();
     this.schedule(500);
   }
 }

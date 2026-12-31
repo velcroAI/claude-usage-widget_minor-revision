@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "Network error — the widget will retry.",
   "badge.syncing": "syncing",
 
+  "signIn.body": "Press the button and approve in your browser. The widget continues by itself.",
+  "signIn.button": "Sign in",
+  "signIn.again": "Sign in again",
+  "signIn.waiting": "Waiting for approval…",
+  "badge.loginEnds": "login ends in {d}d",
+  "badge.loginEnds.tooltip": "Your Claude Code login ends {date}. Click to sign in again now.",
+  "notify.loginEnds.title": "Claude login ends in {d} day(s)",
+  "notify.loginEnds.body": "Click the badge in the widget to sign in again.",
+  "notify.loginEnded.body": "Open the widget and press “Sign in again”.",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "New release available — click to open the GitHub release page for v{version}.",
 

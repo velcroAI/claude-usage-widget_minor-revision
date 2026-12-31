@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "Ağ hatası — widget tekrar dener.",
   "badge.syncing": "eşit.",
 
+  "signIn.body": "Düğmeye basın ve tarayıcınızda onaylayın. Widget kendiliğinden devam eder.",
+  "signIn.button": "Oturum aç",
+  "signIn.again": "Yeniden oturum aç",
+  "signIn.waiting": "Onay bekleniyor…",
+  "badge.loginEnds": "oturum {d} g sonra bitiyor",
+  "badge.loginEnds.tooltip": "Claude Code oturumunuz {date} tarihinde sona eriyor. Şimdi yeniden oturum açmak için tıklayın.",
+  "notify.loginEnds.title": "Claude oturumu {d} gün içinde sona eriyor",
+  "notify.loginEnds.body": "Yeniden oturum açmak için widget'taki uyarıya tıklayın.",
+  "notify.loginEnded.body": "Widget'ı açıp “Yeniden oturum aç” düğmesine basın.",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "Yeni sürüm var — v{version} GitHub yayın sayfasını açmak için tıklayın.",
 

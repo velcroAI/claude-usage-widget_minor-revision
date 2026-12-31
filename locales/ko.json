@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "네트워크 오류 — 위젯이 재시도합니다.",
   "badge.syncing": "동기화",
 
+  "signIn.body": "버튼을 누르고 브라우저에서 승인하세요. 이후에는 위젯이 알아서 이어집니다.",
+  "signIn.button": "로그인",
+  "signIn.again": "다시 로그인",
+  "signIn.waiting": "승인 대기 중…",
+  "badge.loginEnds": "로그인 만료 D-{d}",
+  "badge.loginEnds.tooltip": "Claude Code 로그인이 {date}에 만료됩니다. 클릭하면 지금 다시 로그인합니다.",
+  "notify.loginEnds.title": "Claude 로그인 만료 {d}일 전",
+  "notify.loginEnds.body": "위젯 아래쪽의 만료 표시를 클릭하면 다시 로그인할 수 있습니다.",
+  "notify.loginEnded.body": "위젯에서 “다시 로그인”을 누르세요.",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "새 버전 사용 가능 — v{version} 의 GitHub 릴리스 페이지를 엽니다.",
 

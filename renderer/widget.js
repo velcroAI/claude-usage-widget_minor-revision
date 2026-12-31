@@ -14,6 +14,7 @@ const pillDot = $('pillDot');
 const pillPct = $('pillPct');
 const pillLabel = $('pillLabel');
 const updateLink = $('updateLink');
+const loginChip = $('loginChip');
 
 let currentCfg = null;
 let lastData = null;
@@ -28,6 +29,10 @@ let lastSentHeight = 0;
 // non-technical user doesn't get alarmed by transient quirks.
 const SOFT_STALE_MS = 5 * 60 * 1000;
 const SOFT_THROTTLE_MS = 2 * 60 * 1000;
+// Errors that mean "the login needs attention" rather than "network trouble".
+const AUTH_ERRORS = new Set(['NO_CREDS', 'AUTH_EXPIRED', 'LOGIN_ENDED']);
+const LOGIN_WARN_MS = 3 * 24 * 60 * 60 * 1000;
+let signIn = { available: false, pending: false };
 let staleSince = null;
 let throttledSince = null;
 
@@ -45,6 +50,7 @@ const MOOD_PET = {
 const ERROR_PET = {
   NO_CREDS: 'clawd-shrug',
   AUTH_EXPIRED: 'clawd-401',
+  LOGIN_ENDED: 'clawd-401',
   HTTP_ERROR: 'clawd-disconnected',
 };
 // Pets Claw'd should look at, not pace with. Anything not in this set is
@@ -242,6 +248,8 @@ function render(payload) {
   } else {
     throttledSince = null;
   }
+  renderLoginChip(data, error);
+  limitsEl.classList.toggle('dim', !!(data && data.limits && error && AUTH_ERRORS.has(error.code)));
 
   if (!data || !data.limits) {
     limitsEl.replaceChildren(renderEmptyState(error));
@@ -298,6 +306,10 @@ function render(payload) {
     `;
     limitsEl.appendChild(row);
   }
+  // Old values stay visible (dimmed) with the way out right below them.
+  if (error && (error.code === 'LOGIN_ENDED' || error.code === 'NO_CREDS')) {
+    limitsEl.appendChild(renderEmptyState(error));
+  }
 
   statusDot.className = `dot ${stale ? 'stale' : worstSeverity}`;
   lastUpdatedEl.textContent = t('widget.lastUpdated', { age: fmtAge(data.fetchedAt) });
@@ -339,6 +351,31 @@ function render(payload) {
 // Code login on this machine" (onboarding) from "first poll hasn't landed yet"
 // from "something failed" — so a new user sees what to do instead of a vague
 // spinner.
+// Sign-in button. Opens Claude Code's own sign-in; approval happens in the
+// user's browser and the widget resumes once that finishes.
+function buildSignInButton(labelKey) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'sign-in-btn no-drag';
+  btn.textContent = t(signIn.pending ? 'signIn.waiting' : labelKey);
+  btn.disabled = signIn.pending;
+  btn.addEventListener('click', () => window.api.signIn());
+  return btn;
+}
+
+// "Login ends in 3d" chip in the footer; clicking it signs in again early.
+function renderLoginChip(data, error) {
+  const ms = data && data.loginExpiresAt ? data.loginExpiresAt - Date.now() : 0;
+  const show = !error && ms > 0 && ms <= LOGIN_WARN_MS;
+  loginChip.hidden = !show;
+  if (!show) return;
+  loginChip.disabled = signIn.pending || !signIn.available;
+  loginChip.textContent = signIn.pending
+    ? t('signIn.waiting')
+    : t('badge.loginEnds', { d: Math.ceil(ms / 86_400_000) });
+  loginChip.title = t('badge.loginEnds.tooltip', { date: new Date(data.loginExpiresAt).toLocaleString(bcp47(tLang())) });
+}
+
 // Builds the empty-state DOM directly and returns an Element. The previous
 // implementation returned an HTML string that got assigned to innerHTML —
 // which CodeQL (js/xss-through-dom) flagged because the body text is
@@ -361,7 +398,15 @@ function renderEmptyState(error) {
     return wrap;
   };
 
-  if (error && error.code === 'NO_CREDS') return buildRich('empty.noCreds.title', 'empty.noCreds.body');
+  if (error && (error.code === 'NO_CREDS' || error.code === 'LOGIN_ENDED')) {
+    const ended = error.code === 'LOGIN_ENDED';
+    const title = ended ? 'empty.authExpired.title' : 'empty.noCreds.title';
+    // Without a sign-in we can open ourselves, fall back to the instructions.
+    if (!signIn.available) return buildRich(title, 'empty.noCreds.body');
+    const wrap = buildRich(title, 'signIn.body');
+    wrap.appendChild(buildSignInButton(ended ? 'signIn.again' : 'signIn.button'));
+    return wrap;
+  }
   if (error && error.code === 'AUTH_EXPIRED') return buildRich('empty.authExpired.title', 'empty.authExpired.body');
   if (error) {
     // Generic error: prefer the server-supplied message when present. It
@@ -381,7 +426,7 @@ function renderEmptyState(error) {
 // because it isn't an error — it's "please wait, the API throttled us."
 function errorBadgeFor(error) {
   if (!error) return { hidden: true };
-  if (error.code === 'NO_CREDS') {
+  if (error.code === 'NO_CREDS' || error.code === 'LOGIN_ENDED') {
     return { hidden: false, label: t('badge.signIn'), kind: 'warn', title: t('badge.signIn.tooltip') };
   }
   if (error.code === 'AUTH_EXPIRED') {
@@ -554,8 +599,17 @@ async function init() {
   // (data-i18n) elements are handled by i18n.applyDom() automatically; this
   // covers the JS-rendered rows (limits, footer, graph head, etc.).
   window.i18n.onChange(() => {
-    if (lastData) render({ data: lastData, stale: !!lastError, error: lastError });
+    rerender();
   });
+  // Repaint with whatever we currently know (new language, theme, or sign-in
+  // state), keeping the error so its message and button don't vanish.
+  function rerender() {
+    if (lastData || lastError) render({ data: lastData, stale: !!lastError, error: lastError });
+  }
+
+  signIn = await window.api.canSignIn();
+  window.api.onSignIn((state) => { signIn = { ...signIn, ...state }; rerender(); });
+  loginChip.addEventListener('click', () => window.api.signIn());
 
   const cfg = await window.api.getConfig();
   applyTheme(cfg);
@@ -572,7 +626,7 @@ async function init() {
   window.api.onError(({ error, lastData }) => render({ data: lastData, stale: true, error }));
   window.api.onConfig((newCfg) => {
     applyTheme(newCfg);
-    if (lastData) render({ data: lastData, stale: false, error: null });
+    rerender();
   });
 
   // Show the update badge if main already has a result (cached from a check

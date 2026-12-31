@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "Lỗi mạng — widget sẽ thử lại.",
   "badge.syncing": "đồng bộ",
 
+  "signIn.body": "Nhấn nút và phê duyệt trong trình duyệt. Sau đó widget tự tiếp tục.",
+  "signIn.button": "Đăng nhập",
+  "signIn.again": "Đăng nhập lại",
+  "signIn.waiting": "Đang chờ phê duyệt…",
+  "badge.loginEnds": "đăng nhập còn {d} ngày",
+  "badge.loginEnds.tooltip": "Phiên đăng nhập Claude Code hết hạn vào {date}. Nhấp để đăng nhập lại ngay.",
+  "notify.loginEnds.title": "Đăng nhập Claude hết hạn sau {d} ngày",
+  "notify.loginEnds.body": "Nhấp vào nhãn trong widget để đăng nhập lại.",
+  "notify.loginEnded.body": "Mở widget và nhấn “Đăng nhập lại”.",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "Có bản phát hành mới — nhấp để mở trang phát hành v{version} trên GitHub.",
 

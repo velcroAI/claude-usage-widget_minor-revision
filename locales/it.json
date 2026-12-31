@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "Errore di rete — il widget riproverà.",
   "badge.syncing": "sincr.",
 
+  "signIn.body": "Premi il pulsante e approva nel browser. Il widget riprende da solo.",
+  "signIn.button": "Accedi",
+  "signIn.again": "Accedi di nuovo",
+  "signIn.waiting": "In attesa di approvazione…",
+  "badge.loginEnds": "accesso scade tra {d} g",
+  "badge.loginEnds.tooltip": "Il tuo accesso a Claude Code scade il {date}. Fai clic per accedere di nuovo ora.",
+  "notify.loginEnds.title": "L’accesso a Claude scade tra {d} giorno/i",
+  "notify.loginEnds.body": "Fai clic sull’avviso nel widget per accedere di nuovo.",
+  "notify.loginEnded.body": "Apri il widget e premi “Accedi di nuovo”.",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "Nuova versione disponibile — clicca per aprire la pagina release di v{version} su GitHub.",
 

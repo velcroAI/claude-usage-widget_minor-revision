@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "ข้อผิดพลาดของเครือข่าย — Widget จะลองใหม่",
   "badge.syncing": "กำลังซิงค์",
 
+  "signIn.body": "กดปุ่มแล้วอนุมัติในเบราว์เซอร์ จากนั้นวิดเจ็ตจะทำงานต่อเอง",
+  "signIn.button": "ลงชื่อเข้าใช้",
+  "signIn.again": "ลงชื่อเข้าใช้อีกครั้ง",
+  "signIn.waiting": "กำลังรอการอนุมัติ…",
+  "badge.loginEnds": "ล็อกอินเหลือ {d} วัน",
+  "badge.loginEnds.tooltip": "การเข้าสู่ระบบ Claude Code จะหมดอายุ {date} คลิกเพื่อลงชื่อเข้าใช้อีกครั้งตอนนี้",
+  "notify.loginEnds.title": "การเข้าสู่ระบบ Claude จะหมดอายุใน {d} วัน",
+  "notify.loginEnds.body": "คลิกป้ายในวิดเจ็ตเพื่อลงชื่อเข้าใช้อีกครั้ง",
+  "notify.loginEnded.body": "เปิดวิดเจ็ตแล้วกด “ลงชื่อเข้าใช้อีกครั้ง”",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "มีเวอร์ชันใหม่ให้ใช้งาน — คลิกเพื่อเปิดหน้าเวอร์ชัน v{version} ใน GitHub",
 

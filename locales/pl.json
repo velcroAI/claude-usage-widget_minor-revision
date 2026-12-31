@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "Błąd sieci — widżet ponowi próbę.",
   "badge.syncing": "synchr.",
 
+  "signIn.body": "Naciśnij przycisk i zatwierdź w przeglądarce. Widżet sam wznowi działanie.",
+  "signIn.button": "Zaloguj się",
+  "signIn.again": "Zaloguj się ponownie",
+  "signIn.waiting": "Oczekiwanie na zatwierdzenie…",
+  "badge.loginEnds": "login wygasa za {d} d",
+  "badge.loginEnds.tooltip": "Logowanie do Claude Code wygasa {date}. Kliknij, aby zalogować się ponownie teraz.",
+  "notify.loginEnds.title": "Logowanie do Claude wygasa za {d} dni",
+  "notify.loginEnds.body": "Kliknij znacznik w widżecie, aby zalogować się ponownie.",
+  "notify.loginEnded.body": "Otwórz widżet i naciśnij „Zaloguj się ponownie”.",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "Dostępna nowa wersja — kliknij, aby otworzyć stronę wydania v{version} na GitHub.",
 

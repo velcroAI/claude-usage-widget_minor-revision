@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "Error de red — el widget reintentará.",
   "badge.syncing": "sincronizando",
 
+  "signIn.body": "Pulsa el botón y aprueba en tu navegador. El widget continúa solo.",
+  "signIn.button": "Iniciar sesión",
+  "signIn.again": "Volver a iniciar sesión",
+  "signIn.waiting": "Esperando aprobación…",
+  "badge.loginEnds": "sesión acaba en {d} d",
+  "badge.loginEnds.tooltip": "Tu sesión de Claude Code acaba el {date}. Haz clic para volver a iniciar sesión ahora.",
+  "notify.loginEnds.title": "La sesión de Claude acaba en {d} día(s)",
+  "notify.loginEnds.body": "Haz clic en el aviso del widget para volver a iniciar sesión.",
+  "notify.loginEnded.body": "Abre el widget y pulsa «Volver a iniciar sesión».",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "Nueva versión disponible — haz clic para abrir la página de la versión v{version} en GitHub.",
 

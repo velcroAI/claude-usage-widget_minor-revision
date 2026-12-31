@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "ネットワークエラー — 再試行します。",
   "badge.syncing": "同期中",
 
+  "signIn.body": "ボタンを押してブラウザで承認してください。その後はウィジェットが自動で再開します。",
+  "signIn.button": "サインイン",
+  "signIn.again": "再サインイン",
+  "signIn.waiting": "承認待ち…",
+  "badge.loginEnds": "ログイン期限 あと{d}日",
+  "badge.loginEnds.tooltip": "Claude Code のログインは {date} に切れます。クリックすると今すぐ再サインインできます。",
+  "notify.loginEnds.title": "Claude のログイン期限まであと{d}日",
+  "notify.loginEnds.body": "ウィジェットの期限表示をクリックすると再サインインできます。",
+  "notify.loginEnded.body": "ウィジェットで「再サインイン」を押してください。",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "新バージョンあり — クリックで v{version} のGitHubリリースページを開きます。",
 

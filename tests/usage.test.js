@@ -171,3 +171,15 @@ test('fetchUsage returns normalized data on a successful response', async (t) =>
   // fetchedAt is set by normalize() to Date.now() — assert it's recent.
   assert.ok(Math.abs(Date.now() - data.fetchedAt) < 5_000);
 });
+
+test('fetchUsage throws LOGIN_ENDED when Claude Code has blanked an ended login', async (t) => {
+  stubCreds(t, { contents: { claudeAiOauth: { refreshTokenExpiresAt: Date.now() + 1000, subscriptionType: 'pro' } } });
+  await assert.rejects(fetchUsage(), { code: 'LOGIN_ENDED' });
+});
+
+test('fetchUsage reports when the login itself ends', async (t) => {
+  const ends = Date.now() + 86_400_000;
+  stubCreds(t, { contents: { claudeAiOauth: { ...validCreds.claudeAiOauth, refreshTokenExpiresAt: ends } } });
+  stubFetch(t, makeResponse({ json: { five_hour: { utilization: 1 } } }));
+  assert.equal((await fetchUsage()).loginExpiresAt, ends);
+});

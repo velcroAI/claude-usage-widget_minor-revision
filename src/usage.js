@@ -67,6 +67,13 @@ function readToken() {
   }
   const creds = JSON.parse(raw);
   const oauth = creds.claudeAiOauth;
+  if (oauth && !oauth.accessToken && oauth.refreshTokenExpiresAt) {
+    // Claude Code blanks the tokens but keeps the record when the login itself
+    // has ended. Running `claude` won't renew it; only signing in again will.
+    const err = new Error('Claude Code login has ended. Sign in again.');
+    err.code = 'LOGIN_ENDED';
+    throw err;
+  }
   if (!oauth || !oauth.accessToken) {
     const err = new Error('claudeAiOauth.accessToken missing from ~/.claude/.credentials.json');
     err.code = 'NO_CREDS';
@@ -75,13 +82,14 @@ function readToken() {
   return {
     token: oauth.accessToken,
     expiresAt: oauth.expiresAt,
+    loginExpiresAt: oauth.refreshTokenExpiresAt,
     subscriptionType: oauth.subscriptionType,
     rateLimitTier: oauth.rateLimitTier,
   };
 }
 
 async function fetchUsage({ retryOnAuth = true } = {}) {
-  const { token, subscriptionType, rateLimitTier } = readToken();
+  const { token, loginExpiresAt, subscriptionType, rateLimitTier } = readToken();
   const res = await fetch(USAGE_URL, {
     headers: {
       'Authorization': `Bearer ${token}`,
@@ -132,7 +140,7 @@ async function fetchUsage({ retryOnAuth = true } = {}) {
     err.status = res.status;
     throw err;
   }
-  return normalize(data, { subscriptionType, rateLimitTier });
+  return { ...normalize(data, { subscriptionType, rateLimitTier }), loginExpiresAt: loginExpiresAt || null };
 }
 
 function normalize(raw, meta = {}) {

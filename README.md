@@ -8,11 +8,11 @@ Maintained by [@velcroAI](https://github.com/velcroAI) and Claude.
 
 **An always-on-top floating widget that shows your claude.ai plan usage in real time, on Windows.** Built specifically around the OAuth token Claude Code already keeps on your machine, so it cannot be broken by Cloudflare changes that take down cookie-scraping trackers.
 
-➡ **[Download the latest portable .exe](../../releases/latest)** — ~88 MB, single file, no install. Tested on Windows 11.
+➡ **[Download the latest release](../../releases/latest)** — a one-click installer (`-setup.exe`) or a single-file portable `.exe` (`-portable.exe`), ~88 MB each. Tested on Windows 11.
 
 > First-launch note: the EXE is unsigned (we have applied for free open-source code signing through the [SignPath Foundation](https://signpath.org/) — once accepted, future releases will be signed by SignPath Foundation's certificate at no cost). SmartScreen will say "Windows protected your PC." Click **More info → Run anyway**. One-time click per machine.
 
-> **This fork only provides the portable EXE** (no installer build) — just download and run, nothing to uninstall later either.
+> **Installer or portable?** The installer puts the widget in `%LOCALAPPDATA%\Programs`, starts faster, and is removed from Windows Settings → Apps. The portable EXE needs no install, but unpacks itself into a temporary folder each time it runs; that folder is deleted when the widget quits normally and can be left behind if it is force-closed. Settings are shared between the two.
 >
 > **If your antivirus calls it `Trojan:Win32/Wacatac` or similar:** this is a known false positive that hits every unsigned Electron app (Discord, VS Code, Notion all had it before they signed their builds). The `!ml` suffix on the detection name means it came from Windows Defender's machine-learning heuristic, not a real signature match. This build isn't code-signed, so Defender may flag it on first run — Defender → **Virus & threat protection** → **Protection history** → restore + allow.
 
@@ -23,6 +23,7 @@ Maintained by [@velcroAI](https://github.com/velcroAI) and Claude.
 - **Window behavior** — replaces the old on/off "always on top" with three modes: always in front, normal window, always behind (desktop-widget style). Existing settings migrate automatically.
 - **Launch Claude Code on startup** — optional; opens a terminal in a folder you choose and runs `claude` when the widget starts (Windows only)
 - Fixed a crash when closing the widget caused by a leftover function name after the window-mode refactor
+- **v0.3.2** — The widget renews an expired token by itself: it runs Claude Code hidden for a second or two, which costs no usage, so you no longer need to open a terminal. When the login itself has ended (about once a month), it keeps the last values dimmed and offers a **Sign in again** button (Windows), with a heads-up three days before. Also adds a one-click installer, fixes the update link in the widget (it now opens this fork's release page), and stops the widget from retrying every second when the server rate-limits it.
 - **v0.3.1** — "Start with Windows" now registers the portable `.exe` you started instead of its temporary unpacked copy, so autostart keeps working. If you already had it turned on, start the new version once to correct the entry.
 - **v0.3.0** — app version bumped to 0.3.0, and the in-app update check now looks at this fork's [Releases](../../releases) instead of the upstream project's. Release tags need plain `vX.Y.Z` form (e.g. `v0.3.0`) for the check to recognise them.
 
@@ -92,13 +93,13 @@ You need [Claude Code](https://claude.com/claude-code) installed and logged in e
 
 ### Windows — download the EXE
 
-1. Download the latest **portable .exe** from [Releases](../../releases/latest).
+1. Download the latest `-setup.exe` (installer) or `-portable.exe` (no install) from [Releases](../../releases/latest).
 2. Double-click it. SmartScreen → **More info → Run anyway**.
 3. Right-click the tray icon for options, or click the cog inside the widget for the full settings panel.
 
 ### macOS or Linux — build from source
 
-This fork only ships a prebuilt Windows portable EXE. For macOS or Linux, build it yourself — you already have the perfect tool to set this up: your own Claude Code. Paste the prompt below into a Claude Code session and let it handle the install. Works on macOS (Apple Silicon and Intel), Linux, and Windows.
+This fork only ships prebuilt Windows EXEs. For macOS or Linux, build it yourself — you already have the perfect tool to set this up: your own Claude Code. Paste the prompt below into a Claude Code session and let it handle the install. Works on macOS (Apple Silicon and Intel), Linux, and Windows.
 
 ````
 Set up the Claude Usage Widget from https://github.com/velcroAI/claude-usage-widget_minor-revision on this machine.
@@ -139,7 +140,8 @@ This fork doesn't run the original CI pipeline (GitHub Actions is disabled by de
 
 ```powershell
 npm run build             # portable EXE in dist/
-# then create a GitHub Release and drag the .exe from dist/ into it
+npm run build:installer   # one-click installer in dist/
+# then create a GitHub Release and drag both .exe files from dist/ into it
 ```
 
 ```powershell
@@ -311,13 +313,15 @@ Config persists to `%APPDATA%\claude-usage-widget\config.json`; history samples 
 
 The widget reads the OAuth access token that Claude Code already maintains. There is no separate login, no browser cookie scraping, no Cloudflare hassle.
 
-If the token expires:
+The access token lasts about 8 hours. When it has expired:
 
-1. The widget shows an `auth` badge.
-2. On the next poll, it re-reads the credentials file. If Claude Code (or another concurrent Claude session) has refreshed the token, the new value is used immediately.
-3. If the token is truly expired, run `claude` in a terminal to refresh, and the widget catches up on the next poll.
+1. The widget re-reads the credentials file. If Claude Code (or another Claude session) has already refreshed the token, the new value is used immediately.
+2. Otherwise it runs `claude -p /usage` hidden. Claude Code renews its own token, which takes a second or two and costs no usage. The widget never reads or handles the refresh token. Failed attempts back off from 30 seconds to 30 minutes.
+3. If that doesn't work, the widget asks `claude auth status` whether you are still signed in.
 
-The token is sent only to `https://api.anthropic.com/api/oauth/usage` — Anthropic's official endpoint, and nothing else. See [SECURITY.md](SECURITY.md) for the full statement.
+The login itself ends after about a month, and using Claude Code doesn't extend it. Three days before, the widget shows a small badge you can click to sign in early. Once it has ended, press **Sign in again**: it opens `claude auth login` in a console window, you approve in your browser, and the widget continues. The button is Windows-only; on macOS and Linux run `claude auth login` in a terminal.
+
+The widget sends the token only to `https://api.anthropic.com/api/oauth/usage` — Anthropic's official endpoint, and nothing else. See [SECURITY.md](SECURITY.md) for the full statement.
 
 ## File layout
 
@@ -329,6 +333,7 @@ src/
   poller.js     Adaptive polling, reset detection, backoff
   history.js    Append-only sample store, 7-day trim
   config.js     Persisted settings + deep merge
+  auth.js       Renews an expired token through Claude Code, detects an ended login, opens sign-in
   icon.js       Pure-Node PNG encoder + 4 tray icon styles + dynamic gauge
   updater.js    Daily check against GitHub Releases, semver compare, footer badge feed
   geom.js       Pure rect-overlap helpers for rescuing the widget when a monitor disconnects
@@ -342,9 +347,11 @@ assets/
 tests/
   normalize.test.js   Snapshot tests against the live response shape
   updater.test.js     Semver parsing + comparison for the GitHub Releases check
+  auth.test.js        Token renewal, backoff, and ended-login handling
   geom.test.js        Display-rect overlap math (monitor disconnect rescue)
 scripts/
   launch.js             Strips ELECTRON_RUN_AS_NODE before spawning the GUI
+  installer.nsh         Installer hook: removes the "Start with Windows" entry on uninstall
   build-icon.js         Pre-bakes tray + window + preview icons
   build-demo-gif.js     Headless Electron capture + gifenc → assets/demo.gif
   build-pill-gif.js     Same pattern → assets/demo-pill.gif (minimal mode)

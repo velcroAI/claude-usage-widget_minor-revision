@@ -6,7 +6,19 @@ Claude Usage Widget reads one local file on your machine: `~/.claude/.credential
 
 - `https://api.anthropic.com/api/oauth/usage` — Anthropic's official rate-limit usage endpoint.
 
-That is the entire network surface. No telemetry. No analytics. No third-party hosts. No keys, tokens, or usage data ever leave your machine outside this single call.
+That is the only place the token is sent. No telemetry. No analytics. No keys, tokens, or usage data leave your machine outside this single call. Separately, the optional update check asks the GitHub Releases API for the latest version number.
+
+It also reads `expiresAt` and `refreshTokenExpiresAt` (dates only) to know when the token or the login runs out.
+
+## When the widget runs Claude Code
+
+The widget starts the `claude` executable already installed on your machine in these cases:
+
+- `claude -p /usage` (hidden), when the access token has expired or been rejected, so that Claude Code renews its own token. The widget does not read or send the refresh token.
+- `claude auth status` (hidden), if that renewal did not work, to tell whether you are still signed in.
+- `claude auth login` (visible window), only when you click the sign-in button. You approve in your browser; the widget never sees your password or code.
+
+API keys and other Claude settings in the environment (`ANTHROPIC_*`, `CLAUDE_CODE_*`) are not passed to these commands.
 
 ## What we deliberately do not do
 

@@ -4,6 +4,8 @@ const path = require('path');
 const config = require('./config');
 const { deepMerge } = require('./config');
 const { Poller } = require('./poller');
+const { fetchUsage, readToken } = require('./usage');
+const { AuthRecovery, findClaude, openSignInWindow, loginDaysLeft } = require('./auth');
 const { History } = require('./history');
 const icon = require('./icon');
 const { checkForUpdate, CHECK_INTERVAL_MS } = require('./updater');
@@ -28,6 +30,8 @@ let notifiedFor = new Set();
 let lastUpdateInfo = null;
 let updateTimer = null;
 let windowModeTicker = null;
+let signInWindow = null;
+let notifiedLogin = null;
 
 // "Is this rect on any currently-connected display?" — used to detect a
 // stranded widget after the user unplugs a monitor it was pinned to.
@@ -466,6 +470,41 @@ function checkNotifications(usage) {
   }
 }
 
+// Opens the Claude Code sign-in in a console window (Windows only) and picks up
+// the new login as soon as that window closes. The user approves in their
+// browser; the widget never sees a password or code.
+function canSignIn() { return process.platform === 'win32' && !!findClaude(); }
+function startSignIn() {
+  if (signInWindow) return { pending: true };
+  const file = process.platform === 'win32' ? findClaude() : null;
+  if (!file) return { pending: false };
+  const finished = () => {
+    if (!signInWindow) return;
+    signInWindow = null;
+    broadcast('auth:signIn', { pending: false });
+    poller?.notifyWake();
+  };
+  signInWindow = openSignInWindow(file, { cwd: app.getPath('userData') });
+  signInWindow.on('error', (err) => { console.error('Could not open the sign-in window:', err); finished(); });
+  signInWindow.on('exit', finished);
+  broadcast('auth:signIn', { pending: true });
+  return { pending: true };
+}
+
+// One notification when the login is about to end, one when it has ended.
+function checkLoginExpiry(usage) {
+  const days = loginDaysLeft(usage.loginExpiresAt);
+  if (days == null) { notifiedLogin = null; return; }
+  if (notifiedLogin === 'soon') return;
+  notifiedLogin = 'soon';
+  notify(t('notify.loginEnds.title', { d: days }), t('notify.loginEnds.body'));
+}
+function notifyLoginEnded() {
+  if (notifiedLogin === 'ended') return;
+  notifiedLogin = 'ended';
+  notify(t('empty.authExpired.title'), t('notify.loginEnded.body'));
+}
+
 function notify(title, body) {
   if (!Notification.isSupported()) return;
   new Notification({ title, body, silent: false }).show();
@@ -570,6 +609,7 @@ app.whenReady().then(() => {
   }
 
   poller = new Poller({
+    recovery: new AuthRecovery({ fetchUsage, readToken, cwd: app.getPath('userData') }),
     onUpdate: (data) => {
       rawUsage = data;
       lastUsage = visibleUsage(data);
@@ -578,10 +618,12 @@ app.whenReady().then(() => {
       if (cfg.trayIconStyle !== 'bars') refreshTrayIcon();
       broadcast('usage:update', { data: lastUsage, stale: false, cfg, history: history.samples, allLimits: allLimitsMeta() });
       checkNotifications(lastUsage);
+      checkLoginExpiry(data);
     },
     onError: (err, { lastData }) => {
       lastError = { code: err.code || 'ERROR', message: err.message };
       broadcast('usage:error', { error: lastError, lastData: visibleUsage(lastData), cfg });
+      if (err.code === 'LOGIN_ENDED') notifyLoginEnded();
     },
     onReset: (reset) => {
       if (hiddenLimitSet().has(reset.id)) return;
@@ -630,6 +672,8 @@ app.whenReady().then(() => {
   });
   ipcMain.handle('usage:last', () => ({ data: lastUsage, error: lastError, cfg, history: history.samples, allLimits: allLimitsMeta() }));
   ipcMain.handle('usage:refresh', async () => poller.manualRefresh());
+  ipcMain.handle('auth:canSignIn', () => ({ available: canSignIn(), pending: !!signInWindow }));
+  ipcMain.handle('auth:signIn', () => startSignIn());
   ipcMain.handle('window:drag', (_evt, { dx, dy }) => {
     if (!widgetWindow) return;
     const [x, y] = widgetWindow.getPosition();
@@ -668,7 +712,7 @@ app.whenReady().then(() => {
     // Whitelist: only open GitHub release pages for this repo. Prevents the
     // renderer from coaxing the main process into opening arbitrary URLs.
     if (typeof url !== 'string') return;
-    if (!url.startsWith('https://github.com/projectvelox/claude-usage-widget/')) return;
+    if (!url.startsWith('https://github.com/velcroAI/claude-usage-widget_minor-revision/')) return;
     shell.openExternal(url);
   });
   ipcMain.handle('update:get', () => lastUpdateInfo);

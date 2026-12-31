@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "网络错误 — 小部件会重试。",
   "badge.syncing": "同步中",
 
+  "signIn.body": "点击按钮并在浏览器中批准，之后小组件会自动继续。",
+  "signIn.button": "登录",
+  "signIn.again": "重新登录",
+  "signIn.waiting": "等待批准…",
+  "badge.loginEnds": "登录还剩 {d} 天",
+  "badge.loginEnds.tooltip": "Claude Code 登录将于 {date} 到期。点击可立即重新登录。",
+  "notify.loginEnds.title": "Claude 登录将在 {d} 天后到期",
+  "notify.loginEnds.body": "点击小组件中的到期标记即可重新登录。",
+  "notify.loginEnded.body": "请在小组件中点击“重新登录”。",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "新版本可用 — 点击打开 v{version} 的 GitHub 发布页面。",
 

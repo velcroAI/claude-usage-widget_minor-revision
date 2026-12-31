@@ -66,6 +66,16 @@
   "badge.offline.tooltip": "Galat jaringan — widget akan mencoba lagi.",
   "badge.syncing": "sinkron.",
 
+  "signIn.body": "Tekan tombol dan setujui di browser. Widget akan lanjut sendiri.",
+  "signIn.button": "Masuk",
+  "signIn.again": "Masuk lagi",
+  "signIn.waiting": "Menunggu persetujuan…",
+  "badge.loginEnds": "login berakhir {d} hr lagi",
+  "badge.loginEnds.tooltip": "Login Claude Code Anda berakhir {date}. Klik untuk masuk lagi sekarang.",
+  "notify.loginEnds.title": "Login Claude berakhir dalam {d} hari",
+  "notify.loginEnds.body": "Klik penanda di widget untuk masuk lagi.",
+  "notify.loginEnded.body": "Buka widget dan tekan “Masuk lagi”.",
+
   "update.available": "↑ v{version}",
   "update.tooltip": "Versi baru tersedia — klik untuk membuka halaman rilis v{version} di GitHub.",
 
