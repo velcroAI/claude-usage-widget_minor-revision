@@ -393,7 +393,7 @@ Want to add a language that isn't here? Copy `en.json` to `locales/<your-code>.j
 
 ## Changelog
 
-[CHANGELOG.md](CHANGELOG.md) is auto-regenerated from git history on every push to `main` by [`.github/workflows/changelog.yml`](.github/workflows/changelog.yml). Per-release notes (with download links and the SmartScreen blurb) live on the [Releases page](../../releases).
+What this fork changed is listed under [Changes in this fork](#changes-in-this-fork), and downloads are on the [Releases page](../../releases). [CHANGELOG.md](CHANGELOG.md) covers the upstream project's history only and isn't updated here.
 
 ## Contributing
 
